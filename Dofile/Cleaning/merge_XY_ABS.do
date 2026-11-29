@@ -48,12 +48,6 @@ drop _merge
 merge m:1 LGAFINAL21 year using "$data/ABS_T02_total.dta", assert(3)
 drop _merge
 
-// merge m:1 LGAFINAL21 year using "$data/ABS_T04_total.dta", assert(3)
-// drop _merge // marriage 
-
-// merge m:1 LGAFINAL21 year using "$data/ABS_T05_total.dta", assert(3)
-// drop _merge // marriage 
-
 merge m:1 LGAFINAL21 year using "$data/ABS_T2231_total.dta", assert(3)
 drop _merge
 

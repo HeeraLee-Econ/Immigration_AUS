@@ -20,7 +20,6 @@ global interim "${main}/Data interim"
 global final "${main}/Data final"
 use "$data/ABS_T26_2006census.dta", clear 
 append using "$data/ABS_T35_2021census.dta"
-//append using "$data/ABS_T26_2001census.dta"
 
 drop if LGAFINAL21 == 1120 | LGAFINAL21 == 2079 | LGAFINAL21 == 4069 | LGAFINAL21==9001 
 
