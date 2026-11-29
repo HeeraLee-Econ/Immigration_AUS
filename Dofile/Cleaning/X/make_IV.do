@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
 * File   : make_IV.do
 * Purpose: Construct the shift-share immigrant share (Xit) and
 *          shift-share instrument (Zit) for each LGA-year; uses 1991

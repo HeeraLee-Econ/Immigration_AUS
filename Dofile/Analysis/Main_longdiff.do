@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
 * File   : Main_longdiff.do
 * Purpose: Main IV regression results using long difference (2001–2021);
 *          produces Tables 1–5 (summary stats, OLS, 2SLS, by gender,

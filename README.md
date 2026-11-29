@@ -1,4 +1,4 @@
-# Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+# Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
 
 Heera Lee, Jun Sung Kim, and Liang Choon Wang
 
@@ -27,31 +27,28 @@ unemployment rate.
 ```
 AUS_immigration/
 ├── Dofile/
-│   ├── cleaning/
-│   │   ├── ABS/
-│   │   │   ├── m_COBdtas.do          # Import ABS COB tables; build settlement shares
-│   │   │   ├── make_IV.do            # Construct Xit and Zit (shift-share X and IV)
-│   │   │   └── make_Rotemberg.do     # Rotemberg weight construction (GPS 2020)
+│   ├── run_all_cleaning.do       # Master script: runs all cleaning steps in order
+│   ├── run_all_analysis.do       # Master script: runs all analysis steps in order
+│   ├── Cleaning/
+│   │   ├── X/
+│   │   │   ├── m_COBdtas2001.do  # Parse 2001 Census COB files (1991, 1996, 2001)
+│   │   │   ├── m_COBdtas2016.do  # Parse 2016 Census COB files (2006, 2011, 2016)
+│   │   │   ├── m_COBdtas2021.do  # Parse 2021 Census COB files (2021)
+│   │   │   ├── m_COBdtas.do      # Append COB files; build 1991 settlement shares
+│   │   │   ├── make_IV.do        # Construct immigrant share (Xit) and shift-share IV (Zit)
+│   │   │   └── make_Rotemberg.do # Build share91 × g_kt panel for Rotemberg decomposition
 │   │   ├── Y/
-│   │   │   ├── T01_total/            # Total population and demographic shares
-│   │   │   ├── T02_median/           # Median income and rent
-│   │   │   ├── T04_marriage/         # Marital status; sex ratio
-│   │   │   ├── T2231_edu/            # Educational attainment (bachelor+ share)
-│   │   │   ├── T2433_labor/          # Labor force status (employment, unemployment)
-│   │   │   └── T2635_skill/          # Occupation (high/mid/low-skill shares)
-│   │   └── merge_XY_ABS.do          # Merge all Y and X/Z; construct final dataset
-│   ├── analysis/
-│   │   ├── ABS_main_longdiff.do      # Main results: long difference (Table 2, 3)
-│   │   ├── ABS_main_stacked.do       # Main results: stacked 10-year diff (Table 4)
-│   │   ├── ABS_main_stock.do         # Robustness: immigrant stock specification
-│   │   ├── ABS_test_longdiff.do      # IV diagnostics and robustness tests
-│   │   └── ABS_figure_longdiff.do    # Figures, reduced form, balance (Tables 6-10)
-│   ├── GPSSweight/
-│   │   ├── rotem_longdiff_highsk.do  # Rotemberg decomposition, high-skill outcome
-│   │   └── rotem_longdiff_midsk.do   # Rotemberg decomposition, mid-skill outcome
-│   └── GPSS replication/
-│       ├── make_rotemberg_summary_ADH.do   # GPS 2020 replication (ADH application)
-│       └── make_rotemberg_summary_BAR.do   # GPS 2020 replication (Bartik application)
+│   │   │   ├── T01_total/        # Total population and age distribution
+│   │   │   ├── T2231_edu/        # Educational attainment (bachelor-degree share)
+│   │   │   ├── T2433_labor/      # Labor force status (employment, unemployment)
+│   │   │   └── T2635_skill/      # Occupation by skill level (high/mid/low-skill shares)
+│   │   └── merge_XY_ABS.do       # Merge outcomes with Xit/Zit; build final analysis dataset
+│   ├── Analysis/
+│   │   ├── Main_longdiff.do      # Main IV regression tables (Tables 1–5)
+│   │   └── Figure_longdiff.do    # First-stage figure and FWL verification
+│   └── GPSSweight/
+│       ├── rotem_longdiff_highsk.do  # Rotemberg decomposition, high-skill outcome
+│       └── rotem_longdiff_midsk.do   # Rotemberg decomposition, mid-skill outcome
 ├── Data raw/           # Not included (see Data availability below)
 ├── Data cleaned/       # Not included
 ├── Data interim/       # Not included
@@ -63,30 +60,55 @@ AUS_immigration/
 
 ## Run order
 
+The two master scripts run everything in the correct order:
+
+```stata
+do "Dofile/run_all_cleaning.do"   // Steps 1–3 below
+do "Dofile/run_all_analysis.do"   // Steps 4–6 below
+```
+
+For step-by-step execution:
+
 | Step | Script | Purpose |
 |------|--------|---------|
-| 1 | `Dofile/cleaning/ABS/m_COBdtas.do` | Import ABS Census COB tables; build 1991 base-year settlement shares |
-| 2 | `Dofile/cleaning/ABS/make_IV.do` | Construct immigrant share (Xit) and shift-share IV (Zit) |
-| 3 | `Dofile/cleaning/Y/T*/T*_append.do` | Append and clean each outcome table (run all 6) |
-| 4 | `Dofile/cleaning/merge_XY_ABS.do` | Merge outcomes with Xit/Zit; build final analysis dataset |
-| 5 | `Dofile/analysis/ABS_main_*.do` | Main IV regression tables |
-| 6 | `Dofile/analysis/ABS_figure_longdiff.do` | IV diagnostics, figures, robustness tables |
-| 7 | `Dofile/GPSSweight/rotem_longdiff_*.do` | Rotemberg weight decomposition |
+| 1a | `Cleaning/X/m_COBdtas2001.do` | Parse 2001 Census COB files |
+| 1b | `Cleaning/X/m_COBdtas2016.do` | Parse 2016 Census COB files |
+| 1c | `Cleaning/X/m_COBdtas2021.do` | Parse 2021 Census COB files |
+| 1d | `Cleaning/X/m_COBdtas.do` | Append COB files; build 1991 settlement shares |
+| 1e | `Cleaning/X/make_IV.do` | Construct Xit and Zit |
+| 1f | `Cleaning/X/make_Rotemberg.do` | Build Rotemberg decomposition input |
+| 2a–d | `Cleaning/Y/T*/T*_from*.do` + `T*_append.do` | Clean each outcome table |
+| 3 | `Cleaning/merge_XY_ABS.do` | Merge all outcomes with X/Z; build final dataset |
+| 4 | `Analysis/Main_longdiff.do` | Main IV regression tables |
+| 5 | `Analysis/Figure_longdiff.do` | First-stage figure |
+| 6 | `GPSSweight/rotem_longdiff_*.do` | Rotemberg weight decomposition |
+
+Before running, set `global main` in `run_all_cleaning.do` and `run_all_analysis.do`
+to your local project directory.
 
 ---
 
 ## Software and packages
 
-- **Stata** 17 or later
+- **Stata 18**
 
-Required user-written packages (install with `ssc install <name>`):
+Required packages:
 
-| Package | Purpose |
-|---------|---------|
-| `ivreg2` | IV estimation with robust/cluster SEs |
-| `ranktest` | Kleibergen-Paap rank test |
-| `weakivtest` | Weak-IV test statistics |
-| `esttab` / `estout` | Table export |
+| Package | Installation | Purpose |
+|---------|-------------|---------|
+| `ivreg2` | `ssc install ivreg2` | IV estimation with robust/cluster SEs |
+| `ranktest` | `ssc install ranktest` | Kleibergen-Paap rank test (dependency of ivreg2) |
+| `esttab` / `estout` | `ssc install estout` | Table export |
+| `bartik_weight` | see below | Rotemberg weight decomposition (GPSS 2020) |
+| `ch_weak` | see below | Weak-IV robust confidence intervals (GPSS 2020) |
+
+`bartik_weight` and `ch_weak` are not on SSC. Install from the GPSS 2020 replication
+package (Goldsmith-Pinkham, Sorkin, and Swift 2020,
+[github.com/paulgp/bartik-weight](https://github.com/paulgp/bartik-weight)):
+
+```stata
+net install bartik_weight, from("https://raw.githubusercontent.com/paulgp/bartik-weight/master/code/")
+```
 
 ---
 
@@ -94,14 +116,21 @@ Required user-written packages (install with `ssc install <name>`):
 
 | Source | Description | Availability |
 |--------|-------------|--------------|
-| ABS Census 2001-2021 (TableBuilder) | Country of birth, occupation, education, labor force status by LGA | Available via [ABS TableBuilder](https://www.abs.gov.au/statistics/microdata-tablebuilder/tablebuilder) (free registration required) |
-| ABS LGA concordance | LGAFINAL21 crosswalk across census vintages | Provided by ABS on request or derived from [ASGS](https://www.abs.gov.au/geography/australian-statistical-geography-standard-asgs) |
-| GPS 2020 replication data | ADH and Bartik data for Rotemberg weight verification | Available from [Goldsmith-Pinkham's GitHub](https://github.com/paulgp/bartik-weight) |
+| ABS Census 2001–2021 (TableBuilder) | Country of birth, occupation, education, labor force status by LGA | [ABS TableBuilder](https://www.abs.gov.au/statistics/microdata-tablebuilder/tablebuilder) (free registration required) |
+| ABS LGA concordance | LGAFINAL21 crosswalk across census vintages | Derived from [ASGS](https://www.abs.gov.au/geography/australian-statistical-geography-standard-asgs) or available from ABS on request |
 
 The raw ABS microdata cannot be redistributed. All intermediate and final
 datasets are excluded from this repository. Replicators must obtain the raw data
-from the sources above and set `global main` in each script to their local project
-directory before running.
+from ABS TableBuilder and set `global main` in each master script to their local
+project directory before running.
+
+---
+
+## Reference
+
+Goldsmith-Pinkham, P., Sorkin, I., & Swift, H. (2020). Bartik instruments: What,
+when, why, and how. *American Economic Review*, 110(8), 2586–2624.
+Replication code: [github.com/paulgp/bartik-weight](https://github.com/paulgp/bartik-weight)
 
 ---
 
