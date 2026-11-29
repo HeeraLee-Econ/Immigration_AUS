@@ -1,21 +1,31 @@
-**********************************************************************  
-* Created by Heera Lee 
-* Purpose: creates immigration shock explanatory/instrumental variables
-* 2001 census: 1991, 1996, 2001 / 2016 census: 2006, 2011, 2016 / 2021 census: 2021
-**********************************************************************
+***********************************************************************
+* Which Origin Countries Drive the Effect of Immigration on Employment?
+* File   : make_IV.do
+* Purpose: Construct the shift-share immigrant share (Xit) and
+*          shift-share instrument (Zit) for each LGA-year; uses 1991
+*          settlement shares from 29 origin groups as instruments
+* Input  : Data interim/ABS/X/COB[year]_robust_from[census]_v501.dta
+*          Data interim/ABS/X/COB1991_robust_from2001_v502.dta
+* Output : Data cleaned/ABS_immi_final.dta
+*          Data interim/ABS/X/processingIV.dta
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
-	global raw "${main}/Data raw"
-	global data "${main}/Data cleaned"
-	global interim "${main}/Data interim"
-	global final "${main}/Data final"
-**********************************************************************
+
+* ===== Set project root path =====
+* Update this to your project directory before running
+global main "/ENTER_YOUR_PROJECT_PATH"
+global raw "${main}/Data raw"
+global data "${main}/Data cleaned"
+global interim "${main}/Data interim"
+global final "${main}/Data final"
 set more off
 
 local years  1991 1996 2001 2006 2011 2016 2021
 local census 2001 2001 2001 2016 2016 2016 2021
 
-* LONG-TYPE 으로 만들기 
+* Reshape to long format
 local n : word count `years'
 forvalues k = 1/`n' {
     local y : word `k' of `years'
@@ -45,14 +55,14 @@ label var totimmi "Immi i,t"
 label var tot_pop "total population within region - including Aus, pop i,t"
 label var national_pop "total immigrants from same origin countries, immi k,t"
 
-* 1. immi i,k,t = pop_immi 
+* 1. M i,k,t = immi i,k,t = pop_immi 
 ren pop_immi immi_ikt  
 
-* 2. immi k,t = national_pop 
+* 2. M k,t = immi k,t = national_pop 
 br if national_pop == 0 // only Australia
 ren national_pop immi_kt 
 
-* 3. immi i,t = totimmi 
+* 3. M i,t = immi i,t = totimmi 
 ren totimmi immi_it 
 
 * 4. popi,t = tot_pop 
@@ -74,7 +84,7 @@ gen Xit = immi_it / pop_i91
 
 label var Xit "immigration share(denominator:pop i,91)"
 ********************************************************************
-****************** IV 만들기 (share) 
+****************** IV 만들기 (share) (g k,t: stock variable)
 * 1. immi i,k,91 + immi k,91 
 * 1.1. immi i,k,91 
 preserve
@@ -113,54 +123,106 @@ gen Zit = Zit_b / pop_i91
 label var Zit "IV(denominator:pop i,91)"
 
 gen g_kt = immi_kt
+****************** IV 만들기 (share) (g k,t2: flow, stacked first difference) 
+bysort LGAFINAL21 countrycode (year): gen dimmi_ikt = immi_ikt - immi_ikt[_n-1] if year - year[_n-1] == 5
+bysort LGAFINAL21 countrycode (year): gen dg_kt     = immi_kt  - immi_kt[_n-1]  if year - year[_n-1] == 5
+label var dimmi_ikt "Δ immi i,k,t (5yr)"
+label var dg_kt     "g_kt first diff: M k,t - M k,t-5"
+
+bysort LGAFINAL21 year: egen dimmi_it = total(dimmi_ikt), missing
+gen dXit = dimmi_it / pop_i91
+label var dXit "first-diff immigration share (denominator: pop i,91)"
+
+gen dZit_p = share91 * dg_kt
+bysort LGAFINAL21 year: egen dZit_b = total(dZit_p), missing
+gen dZit = dZit_b / pop_i91
+label var dZit "first-diff IV (denominator: pop i,91)"
+
+****************** IV 만들기 (share) (g k,2021-2001: flow, long difference) 
+foreach v in immi_ikt immi_kt {
+    egen _`v'21 = max(cond(year==2021, `v', .)), by(LGAFINAL21 countrycode)
+    egen _`v'01 = max(cond(year==2001, `v', .)), by(LGAFINAL21 countrycode)
+}
+gen ldimmi_ikt = _immi_ikt21 - _immi_ikt01 if year==2021
+gen ldg_kt     = _immi_kt21  - _immi_kt01  if year==2021
+label var ldimmi_ikt "Δ immi i,k (2001-2021)"
+label var ldg_kt     "g_kt long diff: M k,2021 - M k,2001"
+drop _immi_ikt21 _immi_ikt01 _immi_kt21 _immi_kt01
+
+bysort LGAFINAL21 year: egen ldimmi_it = total(ldimmi_ikt), missing
+gen ldXit = ldimmi_it / pop_i91
+label var ldXit "long-diff immigration share (2001-2021, denominator: pop i,91)"
+
+gen ldZit_p = share91 * ldg_kt
+bysort LGAFINAL21 year: egen ldZit_b = total(ldZit_p), missing
+gen ldZit = ldZit_b / pop_i91
+label var ldZit "long-diff IV (2001-2021, denominator: pop i,91)"
+
+****************** IV 만들기 (share) (stacked long difference: 2001-2011, 2011-2021, 각 10년)
+bysort LGAFINAL21 countrycode (year): gen ld2immi_ikt = immi_ikt - immi_ikt[_n-2] ///
+    if inlist(year,2011,2021) & year - year[_n-2] == 10
+bysort LGAFINAL21 countrycode (year): gen ld2g_kt = immi_kt - immi_kt[_n-2] ///
+    if inlist(year,2011,2021) & year - year[_n-2] == 10
+label var ld2immi_ikt "Δ immi i,k (10yr, 2001-11 / 2011-21)"
+label var ld2g_kt     "g_kt 10yr diff: M k,t - M k,t-10"
+
+bysort LGAFINAL21 year: egen ld2immi_it = total(ld2immi_ikt), missing
+gen ld2Xit = ld2immi_it / pop_i91
+label var ld2Xit "stacked LD immigration share (10yr, denominator: pop i,91)"
+
+gen ld2Zit_p = share91 * ld2g_kt
+bysort LGAFINAL21 year: egen ld2Zit_b = total(ld2Zit_p), missing
+gen ld2Zit = ld2Zit_b / pop_i91
+label var ld2Zit "stacked LD IV (10yr, denominator: pop i,91)"
 
 **********************************************************************
-* leave-one-country-out IV: robustness check 
+* leave-one-country-out IV: robustness check (stock / FD / LD 세 버전)
+* X는 그대로(전체 이민자), IV에서만 해당 국가 조각을 뺌
 **********************************************************************
-local countries IND CHN PHL LKA GBR HKG VNM NZL
-local cnames    India China Philippines SriLanka UK HongKong Vietnam NewZealand
+local countries IND CHN MYS LKA PHL
+local cnames    India China Malaysia SriLanka Philippines  
 
 local n : word count `countries'
 forvalues k = 1/`n' {
     local code : word `k' of `countries'
     local name : word `k' of `cnames'
 
-    gen Zit_p_excl = Zit_p if countrycode != "`code'"
-
-    bysort LGAFINAL21 year: egen Zit_b_excl = total(Zit_p_excl)
-    gen Zit_excl`name' = Zit_b_excl / pop_i91
-    label var Zit_excl`name' "Leave-one-country-out IV (`name' 제외)"
-
-    drop Zit_p_excl Zit_b_excl
+    * 접두사: "" = stock, d = first diff, ld = long diff, ld2 = stacked long diff
+    foreach p in "" d ld ld2 {
+        gen `p'Zit_p_excl = `p'Zit_p if countrycode != "`code'"
+        bysort LGAFINAL21 year: egen `p'Zit_b_excl = total(`p'Zit_p_excl), missing
+        gen `p'Zit_excl`name' = `p'Zit_b_excl / pop_i91
+        label var `p'Zit_excl`name' "Leave-one-country-out IV, `p' (`name' 제외)"
+        drop `p'Zit_p_excl `p'Zit_b_excl
+    }
 }
-
-**********************************************************************
-* 이질성 분석용: 영어권(English-speaking) 출신국 이민자 비중
-* (GBR/USA/NZL/CAN/IRL - "Main English-Speaking Countries" 분류)
-**********************************************************************
-gen english = 0
-replace english = 1 if countrycode == "GBR"
-replace english = 1 if countrycode == "USA"
-replace english = 1 if countrycode == "NZL"
-replace english = 1 if countrycode == "CAN"
-replace english = 1 if countrycode == "IRL"
-replace english = . if countrycode == "AUS"   // native 제외 (있다면)
-
-gen immi_eng_ikt = immi_ikt * english         // 영어권만 추출
-
-bysort LGAFINAL21 year: egen immi_eng_it = total(immi_eng_ikt)  // LGA x year 합산
-
-gen immi_noneng_it = immi_it - immi_eng_it
-
-gen share_eng    = immi_eng_it / immi_it
-gen share_noneng = immi_noneng_it / immi_it
 
 assert pop_it == pop_i91 if year==1991 // for check
 
+**********************************************************************
+* cumulative leave-top-j-out IV (long diff): Rotemberg weight 상위 j개국을 한꺼번에 제외
+**********************************************************************
+local order IND CHN MYS LKA PHL
+gen byte _drop = 0
+local j = 0
+foreach c of local order {
+    local ++j
+    replace _drop = 1 if countrycode == "`c'"
+    foreach p in ld ld2 {
+        gen `p'Zit_p_cum = `p'Zit_p if _drop==0
+        bysort LGAFINAL21 year: egen `p'Zit_b_cum = total(`p'Zit_p_cum), missing
+        gen `p'Zit_exclTop`j' = `p'Zit_b_cum / pop_i91
+        label var `p'Zit_exclTop`j' "Leave-top-`j'-out IV, `p'"
+        drop `p'Zit_p_cum `p'Zit_b_cum
+    }
+}
+drop _drop
+
 save "$interim/ABS/X/processingIV.dta", replace // save for rotemberg weight
 ***************************************************************************
-keep LGAFINAL21 year Xit Zit immi_it immi_eng_it immi_noneng_it share_eng share_noneng Zit_exclIndia Zit_exclChina Zit_exclPhilippines Zit_exclSriLanka Zit_exclUK Zit_exclHongKong Zit_exclVietnam Zit_exclNewZealand
-
+keep LGAFINAL21 year Xit Zit dXit dZit ldXit ldZit ld2Xit ld2Zit immi_it ///
+     Zit_excl* dZit_excl* ldZit_excl* ld2Zit_excl*
+	 
 duplicates drop LGAFINAL21 year, force
 
 save "$data/ABS_immi_final.dta", replace

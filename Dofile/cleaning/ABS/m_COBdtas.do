@@ -1,20 +1,31 @@
-**********************************************************************  
-* Created by Heera Lee 
-* Purpose: creates immigration shock explanatory/instrumental variables
-* 2001 census: 1991, 1996, 2001 / 2016 census: 2006, 2011, 2016 / 2021 census: 2021
-**********************************************************************
+***********************************************************************
+* Which Origin Countries Drive the Effect of Immigration on Employment?
+* File   : m_COBdtas.do
+* Purpose: Import and harmonize ABS Census country-of-birth (COB) tables
+*          across three census vintages (2001, 2016, 2021); construct
+*          COB population counts by LGA and year; build 1991 base-year
+*          settlement shares for the shift-share instrument
+* Input  : Data interim/ABS/X/<census>/cob*.dta (by LGA, NEC format)
+*          Data raw/LGAFINAL_ALL_2021H.xlsx (LGA crosswalk)
+* Output : Data interim/ABS/X/COB[year]_robust_from[census]_v501.dta
+*          Data interim/ABS/X/COB1991_robust_from2001_v502.dta (base share)
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
-	global raw "${main}/Data raw"
-	global data "${main}/Data cleaned"
-	global interim "${main}/Data interim"
-	global final "${main}/Data final"
-**********************************************************************
+
+* ===== Set project root path =====
+* Update this to your project directory before running
+global main "/ENTER_YOUR_PROJECT_PATH"
+global raw "${main}/Data raw"
+global data "${main}/Data cleaned"
+global interim "${main}/Data interim"
+global final "${main}/Data final"
 set more off
 
 foreach y in 1991 1996 2001 2006 2011 2016 2021 {
 
-    * ---- 연도별 파라미터 ----
+    * ---- Year-specific parameters ----
     if inlist(`y', 1991, 1996, 2001) {
         local census  "2001"
         local lgavar  "LGA2001"
@@ -37,12 +48,12 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
         local agglist `" Afghanistan Bangladesh Nepal Pakistan "Country of birth not stated" Croatia Taiwan "'
     }
 
-	 * 같은 census table 안에서 어느 T열(=어느 해)을 쓸지
+    * Column within the census table for the target year
     if `y'==1991 | `y'==2006      local Tcol "T1"
     else if `y'==1996 | `y'==2011 local Tcol "T2"
     else if `y'==2001 | `y'==2016 | `y'==2021 local Tcol "T3"
 
-    cd "$interim/ABS/X/`census'"          // <- 이 줄 추가: cob*.dta들이 있는 폴더로 이동
+    cd "$interim/ABS/X/`census'"   // change to the folder containing cob*.dta files
 	
     * ---- LGA crosswalk ----
     import excel using "$raw/LGAFINAL_ALL_2021H.xlsx", sheet("`lgavar'") first clear
@@ -51,7 +62,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     tempfile lgacode
     save `lgacode'.dta, replace
 
-    * ---- 지역별 cob 파일 append ----
+    * ---- Append LGA-level COB files ----
     use cob1.dta, clear
     ren A cob
     foreach var of local agglist {
@@ -72,7 +83,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
         save `all'.dta, replace
     }
 	
-	* ---- crosswalk 머지 ----
+    * ---- Merge LGA crosswalk ----
 	sort `lgavar'
 	merge m:1 `lgavar' using `lgacode'.dta
 	tab _merge
@@ -83,7 +94,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     collapse (sum) M1 F1 T1 M2 F2 T2 M3 F3 T3, by(LGAFINAL21 cob)
     drop if cob=="Total" | cob=="Overseas visitors"
 
-    * ---- cob명 정리 (census vintage별로 다름) ----
+    * ---- Standardize COB names (differ across census vintages) ----
     if "`census'"=="2001" {
         replace cob = "China" if cob=="China (excludes SARs and Taiwan Province)(b)"
         replace cob = "Hong Kong" if cob=="Hong Kong (SAR of China)(b)"
@@ -98,7 +109,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     }
     replace cob = "Born elsewhere" if cob=="`born'"
 
-    * ---- 국가코드 매핑 (7개 파일에서 100% 동일했던 블록 -> 한 번만) ----
+    * ---- Map COB names to ISO3 country codes ----
     gen countrycode = "AUS" if cob=="Australia"
     replace countrycode = "CAN" if cob=="Canada"
     replace countrycode = "CHN" if cob=="China"
@@ -131,7 +142,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     replace countrycode = "ZZZ" if cob=="Born elsewhere"
 
     ren `Tcol' pop
-    keep cob LGAFINAL21 pop countrycode
+    keep cob LGAFINAL21 pop countrycode 
     gen year = `y'
 
     egen cob_id = group(countrycode)
@@ -150,7 +161,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     sort LGAFINAL21 cob
     save "$interim/ABS/X/COB`y'_robust_from`census'_v501.dta", replace
 	
-    * ---- 1991년만: immigrant share 91 base-year share 추가 생성 ----
+    * ---- 1991 only: construct 1991 base-year settlement share ----
     if `y'==1991 {
         use "$interim/ABS/X/COB1991_robust_from2001_v501.dta", clear
         sort countrycode
