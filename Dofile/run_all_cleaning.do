@@ -23,7 +23,8 @@ clear all
 set more off
 
 * ===== Set project root path =====
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "ENTERTYOURPATH"
+
 global raw     "${main}/Data raw"
 global data    "${main}/Data cleaned"
 global interim "${main}/Data interim"
@@ -68,10 +69,13 @@ do "${main}/Dofile/Cleaning/X/m_COBdtas2016.do"
 * 1c. Parse 2021 Census LGA files (year 2021)
 do "${main}/Dofile/Cleaning/X/m_COBdtas2021.do"
 
-* 1d. Append all years → build Xit and Zit (stock, FD, LD)
+* 1d. Append individual LGA files → COB[year]_robust_from[census]_v501.dta
+do "${main}/Dofile/Cleaning/X/m_COBdtas.do"
+
+* 1e. Build Xit and Zit (Long difference)
 do "${main}/Dofile/Cleaning/X/make_IV.do"
 
-* 1e. Build Rotemberg decomposition input file (share91 x g_kt panel)
+* 1f. Build Rotemberg decomposition input file (share91 x g_kt panel)
 do "${main}/Dofile/Cleaning/X/make_Rotemberg.do"
 
 ***********************************************************************
@@ -82,22 +86,17 @@ do "${main}/Dofile/Cleaning/Y/T01_total/T01_from2006.do"
 do "${main}/Dofile/Cleaning/Y/T01_total/T01_from2021.do"
 do "${main}/Dofile/Cleaning/Y/T01_total/T01_append.do"
 
-* 2b. T02 — Median income
-do "${main}/Dofile/Cleaning/Y/T02_median/T02_from2006.do"
-do "${main}/Dofile/Cleaning/Y/T02_median/T02_from2021.do"
-do "${main}/Dofile/Cleaning/Y/T02_median/T02_append.do"
-
-* 2c. T22/T31 — Education attainment (bachelor-degree share)
+* 2b. T22/T31 — Education attainment (bachelor-degree share)
 do "${main}/Dofile/Cleaning/Y/T2231_edu/T22_from2006.do"
 do "${main}/Dofile/Cleaning/Y/T2231_edu/T31_from2021.do"
 do "${main}/Dofile/Cleaning/Y/T2231_edu/T2231_append.do"
 
-* 2d. T24/T33 — Labor force status (employment, unemployment)
+* 2c. T24/T33 — Labor force status (employment, unemployment)
 do "${main}/Dofile/Cleaning/Y/T2433_labor/T24_from2006.do"
 do "${main}/Dofile/Cleaning/Y/T2433_labor/T33_from2021.do"
 do "${main}/Dofile/Cleaning/Y/T2433_labor/T2433_append.do"
 
-* 2e. T26/T35 — Occupation by skill level
+* 2d. T26/T35 — Occupation by skill level
 do "${main}/Dofile/Cleaning/Y/T2635_skill/T26_from2006.do"
 do "${main}/Dofile/Cleaning/Y/T2635_skill/T35_from2021.do"
 do "${main}/Dofile/Cleaning/Y/T2635_skill/T2635_append.do"

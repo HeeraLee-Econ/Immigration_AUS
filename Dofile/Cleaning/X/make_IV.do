@@ -15,7 +15,7 @@ clear all
 
 * ===== Set project root path =====
 * Update this to your project directory before running
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "/Users/ihuila/Research/AUS_immigration"
 global raw "${main}/Data raw"
 global data "${main}/Data cleaned"
 global interim "${main}/Data interim"
@@ -199,25 +199,6 @@ forvalues k = 1/`n' {
 }
 
 assert pop_it == pop_i91 if year==1991 // for check
-
-**********************************************************************
-* Cumulative leave-top-j-out IV (long diff): sequentially exclude top-j countries by Rotemberg weight
-**********************************************************************
-local order IND CHN MYS LKA PHL
-gen byte _drop = 0
-local j = 0
-foreach c of local order {
-    local ++j
-    replace _drop = 1 if countrycode == "`c'"
-    foreach p in ld ld2 {
-        gen `p'Zit_p_cum = `p'Zit_p if _drop==0
-        bysort LGAFINAL21 year: egen `p'Zit_b_cum = total(`p'Zit_p_cum), missing
-        gen `p'Zit_exclTop`j' = `p'Zit_b_cum / pop_i91
-        label var `p'Zit_exclTop`j' "Leave-top-`j'-out IV, `p'"
-        drop `p'Zit_p_cum `p'Zit_b_cum
-    }
-}
-drop _drop
 
 save "$interim/X/processingIV.dta", replace // save for rotemberg weight
 ***************************************************************************

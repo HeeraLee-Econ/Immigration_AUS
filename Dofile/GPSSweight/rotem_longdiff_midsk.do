@@ -21,7 +21,7 @@ set more off
 
 * ===== Set project root path =====
 * Update this to your project directory before running
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "/Users/ihuila/Research/AUS_immigration"
 global raw     "${main}/Data raw"
 global data    "${main}/Data cleaned"
 global interim "${main}/Data interim"

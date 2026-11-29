@@ -5,10 +5,10 @@
 *          across three census vintages (2001, 2016, 2021); construct
 *          COB population counts by LGA and year; build 1991 base-year
 *          settlement shares for the shift-share instrument
-* Input  : Data interim/ABS/X/<census>/cob*.dta (by LGA, NEC format)
+* Input  : Data interim/X/<census>/cob*.dta (by LGA, NEC format)
 *          Data raw/LGAFINAL_ALL_2021H.xlsx (LGA crosswalk)
-* Output : Data interim/ABS/X/COB[year]_robust_from[census]_v501.dta
-*          Data interim/ABS/X/COB1991_robust_from2001_v502.dta (base share)
+* Output : Data interim/X/COB[year]_robust_from[census]_v501.dta
+*          Data interim/X/COB1991_robust_from2001_v502.dta (base share)
 * Author : Heera Lee
 * Updated: 2026-11-30
 ***********************************************************************
@@ -16,7 +16,7 @@ clear all
 
 * ===== Set project root path =====
 * Update this to your project directory before running
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "/Users/ihuila/Research/AUS_immigration"
 global raw "${main}/Data raw"
 global data "${main}/Data cleaned"
 global interim "${main}/Data interim"

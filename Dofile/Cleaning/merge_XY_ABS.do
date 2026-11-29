@@ -15,7 +15,7 @@ clear all
 
 * ===== Set project root path =====
 * Update this to your project directory before running
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "/Users/ihuila/Research/AUS_immigration"
 global raw "${main}/Data raw"
 global data "${main}/Data cleaned"
 global interim "${main}/Data interim"
@@ -43,9 +43,6 @@ save "$data/ABS_metro_LGAFINAL21.dta", replace
 use "$data/ABS_T2635_total.dta", clear
 
 merge m:1 LGAFINAL21 year using "$data/ABS_T01_total.dta", assert(3)
-drop _merge
-
-merge m:1 LGAFINAL21 year using "$data/ABS_T02_total.dta", assert(3)
 drop _merge
 
 merge m:1 LGAFINAL21 year using "$data/ABS_T2231_total.dta", assert(3)
