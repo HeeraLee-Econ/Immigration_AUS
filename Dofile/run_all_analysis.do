@@ -9,9 +9,9 @@
 *          Output/Table/RotembergAll/A/B/D/E_ld_highsk/midsk.csv
 *          Output/Figure/fig_firststage_longdiff.pdf/.png
 *          Output/Figure/fig_rotemberg_bubble_ld_highsk/midsk_F.pdf/.png
-*          Output/Log/*.smcl
+*          Output/Log/[name].smcl
 * Author : Heera Lee
-* Updated: 2026-11-30
+* Updated: 2026/11
 *
 * NOTE: Run run_all_cleaning.do first to build the input datasets.
 *       Requires bartik_weight.ado and ch_weak.ado in Stata's ado path.
@@ -20,16 +20,17 @@ clear all
 set more off
 
 * ===== Set project root path =====
-global main "/ENTER_YOUR_PROJECT_PATH"
+global main "/Users/ihuila/Research/AUS_immigration"
 global raw     "${main}/Data raw"
 global data    "${main}/Data cleaned"
 global interim "${main}/Data interim"
 global final   "${main}/Data final"
+global output  "${main}/Output"
 global table   "${main}/Output/Table"
 global figure  "${main}/Output/Figure"
 global log     "${main}/Output/Log"
 
-capture mkdir "${main}/Output"
+capture mkdir "$output"
 capture mkdir "$table"
 capture mkdir "$figure"
 capture mkdir "$log"
