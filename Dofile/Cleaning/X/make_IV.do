@@ -1,13 +1,13 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : make_IV.do
 * Purpose: Construct the shift-share immigrant share (Xit) and
 *          shift-share instrument (Zit) for each LGA-year; uses 1991
 *          settlement shares from 29 origin groups as instruments
-* Input  : Data interim/ABS/X/COB[year]_robust_from[census]_v501.dta
-*          Data interim/ABS/X/COB1991_robust_from2001_v502.dta
+* Input  : Data interim/X/COB[year]_robust_from[census]_v501.dta
+*          Data interim/X/COB1991_robust_from2001_v502.dta
 * Output : Data cleaned/ABS_immi_final.dta
-*          Data interim/ABS/X/processingIV.dta
+*          Data interim/X/processingIV.dta
 * Author : Heera Lee
 * Updated: 2026-11-30
 ***********************************************************************
@@ -30,23 +30,23 @@ local n : word count `years'
 forvalues k = 1/`n' {
     local y : word `k' of `years'
     local c : word `k' of `census'
-    if `k'==1 use "$interim/ABS/X/COB`y'_robust_from`c'_v501.dta", clear
-    else       append using "$interim/ABS/X/COB`y'_robust_from`c'_v501.dta"
+    if `k'==1 use "$interim/X/COB`y'_robust_from`c'_v501.dta", clear
+    else       append using "$interim/X/COB`y'_robust_from`c'_v501.dta"
 }
 
 order countrycode LGAFINAL21 year
 sort countrycode LGAFINAL21 year
 
-drop if LGAFINAL21 == 1120 | LGAFINAL21 == 2079 | LGAFINAL21 == 4069 | LGAFINAL21==9001 // 지방정부 없는 미편입지역, 혹은 원주민 소유 원격지, 해외령 
+drop if LGAFINAL21 == 1120 | LGAFINAL21 == 2079 | LGAFINAL21 == 4069 | LGAFINAL21==9001 // unincorporated areas, remote Indigenous lands, and offshore territories
 
 tab year
 isid LGAFINAL21 countrycode year
 
-save "$interim/ABS/X/COB_X_long.dta", replace
+save "$interim/X/COB_X_long.dta", replace
 ********************************************************************************
 * Construct X, IV 
 
-use "$interim/ABS/X/COB_X_long.dta", clear 
+use "$interim/X/COB_X_long.dta", clear 
 
 order LGAFINAL21 countrycode year
 label var pop "Population including Aus, pop i,k,t"
@@ -84,7 +84,7 @@ gen Xit = immi_it / pop_i91
 
 label var Xit "immigration share(denominator:pop i,91)"
 ********************************************************************
-****************** IV 만들기 (share) (g k,t: stock variable)
+* ===== Construct IV (share) — stock level (g_k,t) =====
 * 1. immi i,k,91 + immi k,91 
 * 1.1. immi i,k,91 
 preserve
@@ -102,7 +102,7 @@ sort LGAFINAL21 countrycode year // check
 preserve
     keep if year == 1991
     keep countrycode immi_kt
-    duplicates drop countrycode, force   // countrycode별로 1개만 남김
+    duplicates drop countrycode, force   // keep one row per origin country
     rename immi_kt immi_k91
     tempfile base91
     save `base91', replace
@@ -123,7 +123,7 @@ gen Zit = Zit_b / pop_i91
 label var Zit "IV(denominator:pop i,91)"
 
 gen g_kt = immi_kt
-****************** IV 만들기 (share) (g k,t2: flow, stacked first difference) 
+* ===== Construct IV (share) — first difference (Δg_k,t: 5-year) =====
 bysort LGAFINAL21 countrycode (year): gen dimmi_ikt = immi_ikt - immi_ikt[_n-1] if year - year[_n-1] == 5
 bysort LGAFINAL21 countrycode (year): gen dg_kt     = immi_kt  - immi_kt[_n-1]  if year - year[_n-1] == 5
 label var dimmi_ikt "Δ immi i,k,t (5yr)"
@@ -138,7 +138,7 @@ bysort LGAFINAL21 year: egen dZit_b = total(dZit_p), missing
 gen dZit = dZit_b / pop_i91
 label var dZit "first-diff IV (denominator: pop i,91)"
 
-****************** IV 만들기 (share) (g k,2021-2001: flow, long difference) 
+* ===== Construct IV (share) — long difference (g_k,2021 - g_k,2001) =====
 foreach v in immi_ikt immi_kt {
     egen _`v'21 = max(cond(year==2021, `v', .)), by(LGAFINAL21 countrycode)
     egen _`v'01 = max(cond(year==2001, `v', .)), by(LGAFINAL21 countrycode)
@@ -158,7 +158,8 @@ bysort LGAFINAL21 year: egen ldZit_b = total(ldZit_p), missing
 gen ldZit = ldZit_b / pop_i91
 label var ldZit "long-diff IV (2001-2021, denominator: pop i,91)"
 
-****************** IV 만들기 (share) (stacked long difference: 2001-2011, 2011-2021, 각 10년)
+* ===== Construct IV (share) — stacked long difference (10-year periods: 2001-2011, 2011-2021) =====
+* Note: ld2Xit and ld2Zit are constructed here for completeness but not used in the main analysis
 bysort LGAFINAL21 countrycode (year): gen ld2immi_ikt = immi_ikt - immi_ikt[_n-2] ///
     if inlist(year,2011,2021) & year - year[_n-2] == 10
 bysort LGAFINAL21 countrycode (year): gen ld2g_kt = immi_kt - immi_kt[_n-2] ///
@@ -176,8 +177,8 @@ gen ld2Zit = ld2Zit_b / pop_i91
 label var ld2Zit "stacked LD IV (10yr, denominator: pop i,91)"
 
 **********************************************************************
-* leave-one-country-out IV: robustness check (stock / FD / LD 세 버전)
-* X는 그대로(전체 이민자), IV에서만 해당 국가 조각을 뺌
+* Leave-one-country-out IV for robustness: stock, first-diff, and long-diff versions
+* X is unchanged (total immigrants); only the instrument drops the excluded country's slice
 **********************************************************************
 local countries IND CHN MYS LKA PHL
 local cnames    India China Malaysia SriLanka Philippines  
@@ -187,12 +188,12 @@ forvalues k = 1/`n' {
     local code : word `k' of `countries'
     local name : word `k' of `cnames'
 
-    * 접두사: "" = stock, d = first diff, ld = long diff, ld2 = stacked long diff
+    * Prefix: "" = stock, d = first diff, ld = long diff, ld2 = stacked long diff
     foreach p in "" d ld ld2 {
         gen `p'Zit_p_excl = `p'Zit_p if countrycode != "`code'"
         bysort LGAFINAL21 year: egen `p'Zit_b_excl = total(`p'Zit_p_excl), missing
         gen `p'Zit_excl`name' = `p'Zit_b_excl / pop_i91
-        label var `p'Zit_excl`name' "Leave-one-country-out IV, `p' (`name' 제외)"
+        label var `p'Zit_excl`name' "Leave-one-country-out IV, `p' (excluding `name')"
         drop `p'Zit_p_excl `p'Zit_b_excl
     }
 }
@@ -200,7 +201,7 @@ forvalues k = 1/`n' {
 assert pop_it == pop_i91 if year==1991 // for check
 
 **********************************************************************
-* cumulative leave-top-j-out IV (long diff): Rotemberg weight 상위 j개국을 한꺼번에 제외
+* Cumulative leave-top-j-out IV (long diff): sequentially exclude top-j countries by Rotemberg weight
 **********************************************************************
 local order IND CHN MYS LKA PHL
 gen byte _drop = 0
@@ -218,7 +219,7 @@ foreach c of local order {
 }
 drop _drop
 
-save "$interim/ABS/X/processingIV.dta", replace // save for rotemberg weight
+save "$interim/X/processingIV.dta", replace // save for rotemberg weight
 ***************************************************************************
 keep LGAFINAL21 year Xit Zit dXit dZit ldXit ldZit ld2Xit ld2Zit immi_it ///
      Zit_excl* dZit_excl* ldZit_excl* ld2Zit_excl*

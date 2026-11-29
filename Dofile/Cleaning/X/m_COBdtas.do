@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : m_COBdtas.do
 * Purpose: Import and harmonize ABS Census country-of-birth (COB) tables
 *          across three census vintages (2001, 2016, 2021); construct
@@ -53,7 +53,7 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     else if `y'==1996 | `y'==2011 local Tcol "T2"
     else if `y'==2001 | `y'==2016 | `y'==2021 local Tcol "T3"
 
-    cd "$interim/ABS/X/`census'"   // change to the folder containing cob*.dta files
+    cd "$interim/X/`census'"   // change to the folder containing cob*.dta files
 	
     * ---- LGA crosswalk ----
     import excel using "$raw/LGAFINAL_ALL_2021H.xlsx", sheet("`lgavar'") first clear
@@ -159,17 +159,17 @@ foreach y in 1991 1996 2001 2006 2011 2016 2021 {
     gen share_cob = pop_immi/national_pop
 
     sort LGAFINAL21 cob
-    save "$interim/ABS/X/COB`y'_robust_from`census'_v501.dta", replace
+    save "$interim/X/COB`y'_robust_from`census'_v501.dta", replace
 	
     * ---- 1991 only: construct 1991 base-year settlement share ----
     if `y'==1991 {
-        use "$interim/ABS/X/COB1991_robust_from2001_v501.dta", clear
+        use "$interim/X/COB1991_robust_from2001_v501.dta", clear
         sort countrycode
         bysort LGAFINAL21 year: gen share91 = pop_immi / national_pop
         keep LGAFINAL21 year countrycode share91 tot_pop
         reshape wide share91 tot_pop, i(LGAFINAL21 year) j(countrycode) string
         keep LGAFINAL21 year share91* tot_popAUS
         ren tot_popAUS pop_i91
-        save "$interim/ABS/X/COB1991_robust_from2001_v502.dta", replace
+        save "$interim/X/COB1991_robust_from2001_v502.dta", replace
     }
 }

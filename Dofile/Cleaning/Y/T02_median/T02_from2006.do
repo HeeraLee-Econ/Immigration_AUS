@@ -1,15 +1,17 @@
-**********************************************************************
-* Created by Heera Lee
-* Purpose: T02(Selected Medians and Averages) -> 지역-연도 패널
-*          2006 census (1996, 2001, 2006 년도 정보 포함)
-*          성별 구분 없음. 시트 안에 좌측 블록(A=라벨,B/C/D=연도)과
-*          우측 블록(F=라벨,G/H/I=연도)이 나란히 있어서 둘을 합쳐서 씀.
-*
-* 주의: PART 3(LGAFINAL21 크로스워크 머지 시 n:1 통폐합 지역을 median/average를
-*       어떻게 집계할지)는 아직 방식 미정 -> 여기서는 PART 1, 2까지만.
-**********************************************************************
+***********************************************************************
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* File   : T02_from2006.do
+* Purpose: Parse ABS Census T02 (Ancestry by Sex) for LGA-year ancestry composition panel;
+*          2006 census (contains years 1996, 2001, 2006)
+* Input  : Data raw/[census year]/<lga_id>.xls/xlsx
+*          Data raw/LGAFINAL_ALL_2021H.xlsx (LGA concordance)
+* Output : Data cleaned/ABS_T02_2006census.dta
+*          Data interim/Y/T02/
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
+	global main "/ENTER_YOUR_PROJECT_PATH"
 	global raw "${main}/Data raw"
 	global data "${main}/Data cleaned"
 	global interim "${main}/Data interim"
@@ -21,18 +23,17 @@ local sheet  "T 02"
 local lgavar "LGA2006"
 local nfiles = 671
 
-capture mkdir "$interim/ABS"
-capture mkdir "$interim/ABS/Y/T02"
-capture mkdir "$interim/ABS/Y/T02/2006"
+capture mkdir "$interim/Y/T02"
+capture mkdir "$interim/Y/T02/2006"
 
 **********************************************************************
-* PART 1: 671개 LGA 원자료 -> 좌/우 블록 합쳐서 표준 라벨로 cob`i'.dta 저장
+* PART 1: Extract median columns from left and right blocks, standardize labels, save as cob<i>.dta for 671 LGAs
 **********************************************************************
 cd "$raw/2006"
 
 forvalues i = 1/`nfiles' {
 
-    * 2006 폴더는 확장자가 xls/xlsx로 섞여있어서 둘 다 확인
+    * 2006 files are mixed xls/xlsx; check both extensions
     local ext ""
     capture confirm file "`i'.xls"
     if !_rc local ext "xls"
@@ -45,7 +46,7 @@ forvalues i = 1/`nfiles' {
         continue
     }
 
-    * LGA 라벨 한 줄
+        * read LGA label from row 2
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep A
     keep in 2
@@ -54,7 +55,7 @@ forvalues i = 1/`nfiles' {
     tempfile lga
     save `lga'.dta, replace
 
-    * 좌측 블록: A=라벨, B/C/D=1996/2001/2006
+    * left block: A = row label, B/C/D = 1996/2001/2006
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep if A=="Median age of persons" | A=="Median individual income ($/weekly)" | ///
             A=="Median family income ($/weekly)" | A=="Median household income ($/weekly)"
@@ -64,7 +65,7 @@ forvalues i = 1/`nfiles' {
     tempfile leftblk
     save `leftblk'.dta, replace
 
-    * 우측 블록: F=라벨, G/H/I=1996/2001/2006 -> 좌측과 같은 모양으로 맞춰서 append
+    * right block: F = row label, G/H/I = 1996/2001/2006 — reshape to match left block and append
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep if F=="Median housing loan repayment ($/monthly)" | F=="Median rent ($/weekly)" | ///
             F=="Average number of persons per bedroom" | F=="Average household size"
@@ -75,7 +76,7 @@ forvalues i = 1/`nfiles' {
 
     append using `leftblk'.dta
 
-    * 라벨을 census vintage와 상관없이 통일된 이름으로 표준화 (2006 문구 기준)
+    * standardize row labels to a consistent naming convention (based on 2006 wording)
     replace A = "med_age"          if A=="Median age of persons"
     replace A = "med_inc_pers"     if A=="Median individual income ($/weekly)"
     replace A = "med_inc_fam"      if A=="Median family income ($/weekly)"
@@ -90,14 +91,14 @@ forvalues i = 1/`nfiles' {
     merge m:1 `lgavar' using `lga'.dta
     drop _merge
 
-    save "$interim/ABS/Y/T02/2006/cob`i'.dta", replace
+    save "$interim/Y/T02/2006/cob`i'.dta", replace
 }
 
 **********************************************************************
-* PART 2: cob`i'.dta -> long으로 reshape, 표준 라벨별 변수 생성
-*          지역별로 long`i'.dta에 각자 저장 (공유 누적파일 없음 -> 재실행 안전)
+* PART 2: Reshape cob<i>.dta to long format and create one variable per standard label; append across LGAs
+*          save as long<i>.dta per LGA (no shared accumulating file — safe to re-run)
 **********************************************************************
-cd "$interim/ABS/Y/T02/2006"
+cd "$interim/Y/T02/2006"
 
 local lgavar "LGA2006"
 local nfiles = 671
@@ -142,7 +143,7 @@ use "`first'", clear
 append using `rest'
 save "T02_2006_long.dta", replace
 *********************************************************************
-* PART 3: LGAFINAL21 크로스워크 머지(한 번만) + 최종 저장
+* PART 3: Aggregate age groups, merge LGAFINAL21 concordance, save
 **********************************************************************
 use "T02_2006_long.dta" ,clear 
 
@@ -161,9 +162,9 @@ keep if _merge==3
 drop _merge
 
 /*
-* T01에서 만든 인구수(totpop)를 LGA2006 x year 기준으로 가져옴
+* Merge in total population (totpop) from ABS_T01_2006census.dta for median weighting
 preserve
-    use "$interim/ABS/Y/T01/2006/T01_2006_long.dta", clear
+    use "$interim/Y/T01/2006/T01_2006_long.dta", clear
     keep `lgavar' year totpop
     tempfile poplink
     save `poplink'.dta, replace
@@ -174,7 +175,7 @@ keep if _merge==3
 drop _merge
 */
 
-//Median 정보라서 collapse (mean) 사용 
+// median measures: use collapse (mean) to aggregate across concordance LGAs
 collapse (mean) med_age med_inc_pers med_inc_fam med_inc_hh ///
     med_mortgage med_rent avg_pers_bedroom avg_hh_size, ///
     by(LGAFINAL21 year)

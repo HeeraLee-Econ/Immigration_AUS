@@ -1,22 +1,17 @@
-**********************************************************************
-* Created by Heera Lee
-* Purpose: T35(Occupation by Sex) -> 지역-연도 패널
-*          2021 census (2011, 2016, 2021 년도 정보 포함)
-*          T26(2006)과 동일 구조: 시트 하나("T35")에 연도가 "가로 컬럼그룹"으로
-*          나란히 있음 (2011: B/C/D=M/F/Persons, 2016: F/G/H, 2021: J/K/L)
-*          연령 구분 없음(occupation by SEX만)
-*
-*          Persons 컬럼(D/H/L)은 스킵, Males/Females만 사용
-*          "Inadequately described/Not stated" 행은 스킵
-*
-*          긁어오는 직업분류(8개, 각각 별도 변수 유지) + Total(그랜드토탈):
-*          Managers / Professionals / Technicians and trades workers /
-*          Community and personal service workers / Clerical and administrative
-*          workers / Sales workers / Machinery operators and drivers / Labourers
-*          (2021 라벨엔 "Technicians and trades workers"에 (b) 각주표시가 없음 - 2006과 문구만 다름)
-**********************************************************************
+***********************************************************************
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* File   : T35_from2021.do
+* Purpose: Parse ABS Census T35 (Occupation by Sex) for LGA-year skill composition panel;
+*          2021 census (contains years 2011, 2016, 2021)
+* Input  : Data raw/[census year]/<lga_id>.xls/xlsx
+*          Data raw/LGAFINAL_ALL_2021H.xlsx (LGA concordance)
+* Output : Data cleaned/ABS_T35_2021census.dta
+*          Data interim/Y/Y/.../
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
+	global main "/ENTER_YOUR_PROJECT_PATH"
 	global raw "${main}/Data raw"
 	global data "${main}/Data cleaned"
 	global interim "${main}/Data interim"
@@ -30,20 +25,20 @@ local lgavar "LGA2021"
 local nfiles = 547
 
 **********************************************************************
-* PART 1: 547개 LGA 원자료 -> 필요한 행만 뽑아서 cob`i'.dta로 저장
+* PART 1: Extract relevant rows from 547 raw LGA Excel files and save as cob<i>.dta
 **********************************************************************
 cd "$raw/2021"
 
 forvalues i = 1/`nfiles' {
 
-    * 2021 폴더는 전부 .xlsx라 파일 존재여부만 확인
+    * all 2021 files are .xlsx; just check existence
     capture confirm file "`i'.`ext'"
     if _rc {
         di as error "SKIP: T35 2021 i=`i' (`i'.`ext' not found/locked)"
         continue
     }
 
-    * LGA 라벨 한 줄
+        * read LGA label from row 2
     capture noisily import excel using `i'.`ext', sheet("`sheet'") clear
     if _rc {
         di as error "SKIP: T35 2021 i=`i' (`sheet' sheet not found)"
@@ -56,7 +51,7 @@ forvalues i = 1/`nfiles' {
     tempfile lga
     save `lga'.dta, replace
 
-    * 본 데이터: 필요한 행만 라벨 기준으로 (Inadequately described/Not stated 제외)
+    * read data rows by label value (skip "Inadequately described/Not stated")
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep if A=="Managers" | A=="Professionals" | A=="Technicians and trades workers" | ///
             A=="Community and personal service workers" | A=="Clerical and administrative workers" | ///
@@ -64,7 +59,7 @@ forvalues i = 1/`nfiles' {
     keep A B C F G J K
     destring B C F G J K, replace force
 
-    * B/C=2011(M/F), F/G=2016(M/F), J/K=2021(M/F) (원본 시트 직접 확인함)
+    * B/C = 2011 (M/F), F/G = 2016 (M/F), J/K = 2021 (M/F) (column layout verified against raw sheets)
     rename (B C) (male_2011 female_2011)
     rename (F G) (male_2016 female_2016)
     rename (J K) (male_2021 female_2021)
@@ -74,15 +69,15 @@ forvalues i = 1/`nfiles' {
     merge m:1 `lgavar' using `lga'.dta
     drop _merge
 
-    save "$interim/ABS/Y/T2635/2021/cob`i'.dta", replace
+    save "$interim/Y/T2635/2021/cob`i'.dta", replace
 }
 
 **********************************************************************
-* PART 2: cob`i'.dta -> long으로 reshape 후 직업분류별 가로(wide)변수 생성,
-*          지역-연도 단위로 collapse. 지역별로 long`i'.dta에 각자 저장
-*          (공유 누적파일 없음 -> 재실행 안전)
+* PART 2: Reshape cob<i>.dta to long, append across LGAs, pivot to wide by occupation category,
+*          collapse to LGA-year level, save as long<i>.dta per LGA
+*          (no shared accumulating file — safe to re-run)
 **********************************************************************
-cd "$interim/ABS/Y/T2635/2021"
+cd "$interim/Y/T2635/2021"
 
 local lgavar "LGA2021"
 
@@ -92,7 +87,7 @@ forvalues i = 1(1)547 {
 
     reshape long male_ female_, i(A) j(year)
 
-    * 변수명 규칙: {직업분류}_{성별} (T35은 연령 구분이 없어서 연령코드 없음)
+    * Variable naming: {occupation}_{sex} (T35 has no age breakdown)
     gen managers_m       = male_   if A=="Managers"
     gen managers_f       = female_ if A=="Managers"
     gen professionals_m  = male_   if A=="Professionals"
@@ -139,7 +134,7 @@ append using `rest'
 save "T35_2021_long.dta", replace
 
 **********************************************************************
-* PART 3: LGAFINAL21 크로스워크 머지(한 번만) + 최종 저장
+* PART 3: Aggregate age groups, merge LGAFINAL21 concordance, save
 **********************************************************************
 use "T35_2021_long.dta", clear
 
@@ -157,7 +152,7 @@ tab _merge
 keep if _merge==3
 drop _merge
 
-* n:1 지역통폐합 있을 수 있어 사람 수(count)라서 합산으로 마무리
+* collapse by LGAFINAL21 to handle n:1 LGA concordance merges (counts sum)
 collapse (sum) ///
     managers_m managers_f professionals_m professionals_f ///
     techtrades_m techtrades_f comservice_m comservice_f ///

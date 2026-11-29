@@ -1,10 +1,12 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
-* File   : ABS_main_longdiff.do
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* File   : Main_longdiff.do
 * Purpose: Main IV regression results using long difference (2001–2021);
-*          produces Table 2 (OLS and 2SLS) and Table 3 (heterogeneity)
+*          produces Tables 1–5 (summary stats, OLS, 2SLS, by gender,
+*          leave-one-country-out, pre-trend robustness)
 * Input  : Data final/ABS_XY_final.dta
-* Output : Output/tables (via esttab)
+* Output : Output/Table/Table1_longdiff.csv through Table5_pretrend_longdiff.csv
+*          Output/Log/Main_longdiff.smcl
 * Author : Heera Lee
 * Updated: 2026-11-30
 ***********************************************************************
@@ -13,11 +15,13 @@ clear all
 * ===== Set project root path =====
 * Update this to your project directory before running
 global main "/ENTER_YOUR_PROJECT_PATH"
-global raw   "${main}/Data raw"
-global data  "${main}/Data cleaned"
+global raw     "${main}/Data raw"
+global data    "${main}/Data cleaned"
 global interim "${main}/Data interim"
-global final "${main}/Data final"
-global output "${main}/Output"
+global final   "${main}/Data final"
+global table   "${main}/Output/Table"
+global figure  "${main}/Output/Figure"
+global log     "${main}/Output/Log"
 use "$final/ABS_XY_final.dta", clear
 
 sort LGAFINAL21 year
@@ -61,11 +65,10 @@ global fscmd  "xi: reg"
 global fsopt  "vce(cluster LGAFINAL21)"
 global vnote  `""Long difference: 2021 minus 2001, cross-section of 496 LGAs." "All columns include state fixed effects; period and LGA fixed effects are not applicable." "Controls: 2001 elderly population share and college graduate share." "Standard errors clustered at the LGA level (one observation per LGA, so equivalent to heteroskedasticity-robust standard errors)." "*** p<0.01, ** p<0.05, * p<0.1""'
 
-cd "$output/Table2"
 capture log close
-log using "$output/Log/Main_${tag}.smcl", replace
+log using "$log/Main_${tag}.smcl", replace
 
-* first-stage 계수 (각주용)
+* First-stage coefficient (for footnote)
 ${fscmd} $X $Z $yfe $ctrl if $S==1, $fsopt
 local fs_b  = string(_b[$Z], "%9.3f")
 local fs_se = string(_se[$Z], "%9.3f")
@@ -82,7 +85,7 @@ local ylist unemp_ratet highsk_share1t midsk_share1t lowsk_share1t
 **********************************************************************
 estpost summarize ${P}unemp_ratet ${P}highsk_share1t ${P}midsk_share1t ${P}lowsk_share1t $X $Z $ctrl if $S==1
 local c1 : word 1 of $ctrl
-esttab using "Table1_${tag}.csv", replace ///
+esttab using "$table/Table1_${tag}.csv", replace ///
     cells("mean(fmt(3)) sd(fmt(3)) min(fmt(3)) max(fmt(3)) count(fmt(0))") ///
     nomtitle nonumber noobs ///
     coeflabels(${P}unemp_ratet "Unemployment rate" ${P}highsk_share1t "High-skill" ///
@@ -105,11 +108,11 @@ foreach y of local ylist {
     eststo i_`y': $ivcmd ${P}`y' ($X = $Z) $yfe $ctrl if $S==1, $ivopt
     local ilist `ilist' i_`y'
 }
-esttab `olist' using "Table2_${tag}.csv", replace $estopt ///
+esttab `olist' using "$table/Table2_${tag}.csv", replace $estopt ///
     mtitles("Unemployment rate" "High-skill" "Middle-skill" "Low-skill") ///
     mgroups("Unemp. / LF" "Occupational composition (share of employed)", pattern(1 1 0 0)) ///
     $olsstat refcat($X "$olslab", nolabel)
-esttab `ilist' using "Table2_${tag}.csv", append $estopt nomtitles nonumbers ///
+esttab `ilist' using "$table/Table2_${tag}.csv", append $estopt nomtitles nonumbers ///
     $ivstat refcat($X "$ivlab", nolabel) ///
     addnotes($fsnote $vnote)
 **********************************************************************
@@ -123,11 +126,11 @@ foreach g in m f {
         local glist`g' `glist`g'' g`g'_`y'
     }
 }
-esttab `glistm' using "Table3_${tag}.csv", replace $estopt ///
+esttab `glistm' using "$table/Table3_${tag}.csv", replace $estopt ///
     mtitles("Unemployment rate" "High-skill" "Middle-skill" "Low-skill") ///
     mgroups("Unemp. / LF" "Occupational composition (share of employed)", pattern(1 1 0 0)) ///
     $ivstat refcat($X "Panel A. Male", nolabel)
-esttab `glistf' using "Table3_${tag}.csv", append $estopt nomtitles nonumbers ///
+esttab `glistf' using "$table/Table3_${tag}.csv", append $estopt nomtitles nonumbers ///
     $ivstat refcat($X "Panel B. Female", nolabel) ///
     addnotes($fsnote $vnote)
 
@@ -148,32 +151,30 @@ foreach c of local cnames {
         local clist `clist' r`k'_`y'
     }
     if `k'==1 {
-        esttab `clist' using "Table4_leaveout_${tag}.csv", replace $estopt ///
+        esttab `clist' using "$table/Table4_leaveout_${tag}.csv", replace $estopt ///
             mtitles("Unemployment rate" "High-skill" "Middle-skill" "Low-skill") ///
             mgroups("Unemp. / LF" "Occupational composition (share of employed)", pattern(1 1 0 0)) ///
             $ivstat refcat($X "Panel `L'. Excluding `c'", nolabel)
     }
     else if `k'<8 {
-        esttab `clist' using "Table4_leaveout_${tag}.csv", append $estopt nomtitles nonumbers ///
+        esttab `clist' using "$table/Table4_leaveout_${tag}.csv", append $estopt nomtitles nonumbers ///
             $ivstat refcat($X "Panel `L'. Excluding `c'", nolabel)
     }
     else {
-        esttab `clist' using "Table4_leaveout_${tag}.csv", append $estopt nomtitles nonumbers ///
+        esttab `clist' using "$table/Table4_leaveout_${tag}.csv", append $estopt nomtitles nonumbers ///
             $ivstat refcat($X "Panel `L'. Excluding `c'", nolabel) ///
             addnotes($vnote "Each panel drops the listed origin country from the shift-share instrument; the endogenous variable is unchanged." "The baseline estimates with all origin countries are in Table 2, Panel B.")
     }
 }
-
 **********************************************************************
-* Table 5: Controlling for the 1996-2001 change in the outcome and metropolitan dummy 
-**********************************************************************
+* Table 5: Controlling for the 1996-2001 change in the outcome **********************************************************************
 eststo clear
 local plist ""
 foreach y of local ylist {
     eststo p_`y': $ivcmd ${P}`y' ($X = $Z) $yfe $ctrl pre_`y' if $S==1, $ivopt
     local plist `plist' p_`y'
 }
-esttab `plist' using "Table5_pretrend_${tag}.csv", replace $estopt ///
+esttab `plist' using "$table/Table5_pretrend_${tag}.csv", replace $estopt ///
     mtitles("Unemployment rate" "High-skill" "Middle-skill" "Low-skill") ///
     mgroups("Unemp. / LF" "Occupational composition (share of employed)", pattern(1 1 0 0)) ///
     $ivstat ///

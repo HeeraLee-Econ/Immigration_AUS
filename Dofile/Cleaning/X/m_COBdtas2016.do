@@ -1,18 +1,15 @@
-**********************************************************************  
-* Created by Heera Lee 
-
-* Purpose of the program: 
-* =====================                                                      
-* This program creates immigration shock (explanatory variables and instrumental variables)
-* ====================== 
-* Immigration in Australia 
-* ABS (Australia Burea of Statistics) 
-* 2001 census: 1991, 1996, 2001 
-* 2016 census: 2006, 2011, 2016 
-* 2021 census: 2011, 2016, 2021 (only using 2021 information)
-********************************************************************************
+***********************************************************************
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* File   : m_COBdtas2016.do
+* Purpose: Parse ABS 2016 Census country-of-birth (COB) Excel files for each LGA;
+*          produces one cob<i>.dta per LGA for years 2006, 2011, 2016
+* Input  : Data raw/2016/<lga_id>.xlsx (ABS Census community profiles)
+* Output : Data interim/X/2016/cob<i>.dta  (one per LGA)
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
+	global main "/ENTER_YOUR_PROJECT_PATH"
 	global raw "${main}/Data raw"
 	global data "${main}/Data cleaned"
 	global interim "${main}/Data interim"
@@ -72,6 +69,6 @@ merge m:1 LGA2016 using `lga'.dta
 drop _merge
 
 compress
-save "$interim/ABS/X/2016/cob`i'.dta", replace
+save "$interim/X/2016/cob`i'.dta", replace
 }
 

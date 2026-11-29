@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : T02_append.do
 * Purpose: Append ABS Census Table 02 (median income and rent) across
 *          census vintages; output LGA-level median statistics panel

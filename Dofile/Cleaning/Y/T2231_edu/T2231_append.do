@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : T2231_append.do
 * Purpose: Append ABS Census Table 22 (2006 vintage) and Table 31 (2021
 *          vintage) educational attainment data; construct bachelor-degree
@@ -39,9 +39,9 @@ gen grandtotal_m_2034 = grandtotal_m_2024 + grandtotal_m_2534
 gen grandtotal_f_2034 = grandtotal_f_2024 + grandtotal_f_2534
 
 **********************************************************************
-* bach+ = postgrad + graddip + bachelor (advdip/diploma는 bachelor 미만이라 제외)
+* bach+ = postgrad + graddip + bachelor (advdip/diploma excluded: below bachelor level)
 **********************************************************************
-* 전 연령대(ageall)
+* All ages (ageall)
 gen bach_m_ageall = postgrad_m_ageall + graddip_m_ageall + bachelor_m_ageall
 gen bach_f_ageall = postgrad_f_ageall + graddip_f_ageall + bachelor_f_ageall
 
@@ -49,7 +49,7 @@ gen bachshare_ageall  = (bach_m_ageall + bach_f_ageall) / (grandtotal_m_ageall +
 gen bachmshare_ageall = bach_m_ageall / grandtotal_m_ageall
 gen bachfshare_ageall = bach_f_ageall / grandtotal_f_ageall
 
-* 20-34세
+* Ages 20-34
 gen bach_m_2034 = postgrad_m_2034 + graddip_m_2034 + bachelor_m_2034
 gen bach_f_2034 = postgrad_f_2034 + graddip_f_2034 + bachelor_f_2034
 

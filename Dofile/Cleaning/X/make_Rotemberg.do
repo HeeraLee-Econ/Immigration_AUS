@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment?
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : make_Rotemberg.do
 * Purpose: Construct Rotemberg (GPS 2020) weights for the shift-share
 *          instrument decomposition; identifies which origin countries
@@ -22,7 +22,7 @@ global interim "${main}/Data interim"
 global final "${main}/Data final"
 set more off
 
-use "$interim/ABS/X/COB1991_robust_from2001_v502.dta", clear
+use "$interim/X/COB1991_robust_from2001_v502.dta", clear
 label var pop_i91 "population in LGA in year 1991"
 
 expand 7
@@ -41,7 +41,7 @@ tempfile share91wide
 save `share91wide'.dta, replace
 
 * ---- Reshape g_kt to wide by country ----
-use "$interim/ABS/X/processingIV.dta", clear
+use "$interim/X/processingIV.dta", clear
 keep LGAFINAL21 year countrycode g_kt dg_kt ldg_kt ld2g_kt
 
 reshape wide g_kt dg_kt ldg_kt ld2g_kt, i(LGAFINAL21 year) j(countrycode) string

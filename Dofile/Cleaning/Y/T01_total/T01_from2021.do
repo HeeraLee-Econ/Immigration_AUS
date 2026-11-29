@@ -1,11 +1,18 @@
-**********************************************************************
-* Created by Heera Lee
-* Purpose: T01(Selected Person Characteristics) -> 지역-연도 인구/연령 패널
-*          2021 census (2011, 2016, 2021 년도 정보 포함)
-*          노동력(Employed/Unemployed/Labour force) 관련 항목은 T13/T33에서 별도 처리
-**********************************************************************
+***********************************************************************
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
+* File   : T01_from2021.do
+* Purpose: Parse ABS Census T01 (Selected Person Characteristics) for LGA-year population/age panel;
+*          2021 census (contains years 2011, 2016, 2021)
+*          Labor force variables are in T33; this file covers age and total population only
+* Input  : Data raw/[census year]/<lga_id>.xls/xlsx
+*          Data raw/LGAFINAL_ALL_2021H.xlsx (LGA concordance)
+* Output : Data cleaned/ABS_T01_2021census.dta
+*          Data interim/Y/T01/
+* Author : Heera Lee
+* Updated: 2026-11-30
+***********************************************************************
 clear all
-	global main "/Users/ihuila/Research/AUS_immigration"
+	global main "/ENTER_YOUR_PROJECT_PATH"
 	global raw "${main}/Data raw"
 	global data "${main}/Data cleaned"
 	global interim "${main}/Data interim"
@@ -18,25 +25,24 @@ local ext    "xlsx"
 local lgavar "LGA2021"
 local nfiles = 547
 
-capture mkdir "$interim/ABS"
-capture mkdir "$interim/ABS/Y/T01"
-capture mkdir "$interim/ABS/Y/T01/2021"
+capture mkdir "$interim/Y/T01"
+capture mkdir "$interim/Y/T01/2021"
 
 **********************************************************************
-* PART 1: 547개 LGA 원자료 -> 필요한 행만 뽑아서 cob`i'.dta로 저장
+* PART 1: Extract relevant rows from 547 raw LGA Excel files and save as cob<i>.dta
 **********************************************************************
 cd "$raw/2021"
 
 forvalues i = 1(1)547 {
 
-    * 2021 폴더는 전부 .xlsx라 파일 존재여부만 확인
+    * all 2021 files are .xlsx; just check existence
     capture confirm file "`i'.`ext'"
     if _rc {
         di as error "SKIP: T01 2021 i=`i' (`i'.`ext' not found/locked)"
         continue
     }
 
-    * LGA 라벨 한 줄
+        * read LGA label from row 2
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep A
     keep in 2
@@ -45,7 +51,7 @@ forvalues i = 1(1)547 {
     tempfile lga
     save `lga'.dta, replace
 
-    * 본 데이터: 필요한 행만 라벨 기준으로 (행 위치가 파일마다 달라도 안전)
+        * read data rows by label value (row position varies across files)
     import excel using `i'.`ext', sheet("`sheet'") clear
     keep if A=="Total persons(a)" | A=="0-4 years" | A=="5-14 years" | ///
             A=="15-19 years" | A=="20-24 years" | A=="25-34 years" | A=="35-44 years" | ///
@@ -54,7 +60,7 @@ forvalues i = 1(1)547 {
     keep A B C D F G H J K L
     destring B C D F G H J K L, replace force
 
-    * B/C/D=2011, F/G/H=2016, J/K/L=2021 (원본 시트 직접 확인함)
+    * B/C/D = 2011, F/G/H = 2016, J/K/L = 2021 (column layout verified against raw sheets)
     rename (B C D) (male_2011 female_2011 persons_2011)
     rename (F G H) (male_2016 female_2016 persons_2016)
     rename (J K L) (male_2021 female_2021 persons_2021)
@@ -64,13 +70,13 @@ forvalues i = 1(1)547 {
     merge m:1 `lgavar' using `lga'.dta
     drop _merge
 
-    save "$interim/ABS/Y/T01/2021/cob`i'.dta", replace
+    save "$interim/Y/T01/2021/cob`i'.dta", replace
 }
 **********************************************************************
-* PART 2: cob`i'.dta -> long으로 reshape
-* 해당파트 (파트3전까지 한번에 돌려야함)
+* PART 2: Reshape cob<i>.dta to long format and append across LGAs
+* (run Part 1 and Part 2 together before Part 3)
 **********************************************************************
-cd "$interim/ABS/Y/T01/2021"
+cd "$interim/Y/T01/2021"
 
 local lgavar "LGA2021"
 
@@ -145,7 +151,7 @@ use "`first'", clear
 append using `rest'
 save "T01_2021_long.dta", replace
 **********************************************************************
-* PART 3: 15-64/65+/15+ 연령대 합산 + LGAFINAL21 크로스워크 머지(한 번만) + 최종 저장
+* PART 3: Aggregate age groups (15-64, 65+, 15+), merge LGAFINAL21 concordance, save
 **********************************************************************
 use "T01_2021_long.dta", clear
 
@@ -179,7 +185,7 @@ tab _merge
 keep if _merge==3
 drop _merge
 
-* n:1 지역통폐합 있을 수 있어 합산으로 마무리
+* collapse by LGAFINAL21 to handle n:1 LGA concordance merges
 collapse (sum) totpop tot_mpop tot_fpop popfifteen mpopfifteen fpopfifteen ///
     popold mpopold fpopold popfifold mpopfifold fpopfifold, by(LGAFINAL21 year)
 
