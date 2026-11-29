@@ -136,4 +136,4 @@ Replication code: [github.com/paulgp/bartik-weight](https://github.com/paulgp/ba
 
 ## Contact
 
-Heera Lee — [github.com/HeeraLee-Econ](https://github.com/HeeraLee-Econ)
+heera1908[at]g.skku.edu
