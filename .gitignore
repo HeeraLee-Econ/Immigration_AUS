@@ -4,6 +4,8 @@
 !.gitignore
 
 # Stata temporary files
+*.log
+*.smcl
 *.stswp
 ~*.do.stswp
 ~*.stswp
