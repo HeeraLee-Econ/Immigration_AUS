@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : Figure_longdiff.do
 * Purpose: First-stage figure for the long-difference specification;
 *          plots instrument vs immigration share (state FE and controls

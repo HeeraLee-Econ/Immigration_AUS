@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : run_all_cleaning.do
 * Purpose: Master cleaning script — runs all data construction steps in order
 *          to produce the final analysis dataset from raw data

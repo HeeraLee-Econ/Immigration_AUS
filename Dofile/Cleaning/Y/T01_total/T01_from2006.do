@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : T01_from2006.do
 * Purpose: Parse ABS Census T01 (Selected Person Characteristics) for LGA-year population/age panel;
 *          2006 census (contains years 1996, 2001, 2006)

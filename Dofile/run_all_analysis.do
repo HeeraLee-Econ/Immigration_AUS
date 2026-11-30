@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : run_all_analysis.do
 * Purpose: Master analysis script — runs all regression and figure scripts
 *          to reproduce all tables and figures in the paper

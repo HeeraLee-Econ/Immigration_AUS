@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : merge_XY_ABS.do
 * Purpose: Merge all outcome variables (T01/T02/T2231/T2433/T2635) with
 *          the immigrant share (Xit) and shift-share IV (Zit); construct

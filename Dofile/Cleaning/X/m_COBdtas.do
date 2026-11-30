@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : m_COBdtas.do
 * Purpose: Import and harmonize ABS Census country-of-birth (COB) tables
 *          across three census vintages (2001, 2016, 2021); construct

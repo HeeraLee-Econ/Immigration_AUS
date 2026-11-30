@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : T2231_append.do
 * Purpose: Append ABS Census Table 22 (2006 vintage) and Table 31 (2021
 *          vintage) educational attainment data; construct bachelor-degree

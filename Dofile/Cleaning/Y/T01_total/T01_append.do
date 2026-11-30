@@ -1,5 +1,5 @@
 ***********************************************************************
-* Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+* Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 * File   : T01_append.do
 * Purpose: Append ABS Census Table 01 (total population by age and sex)
 *          across census vintages; construct demographic share variables
