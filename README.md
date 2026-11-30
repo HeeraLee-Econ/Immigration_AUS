@@ -1,8 +1,10 @@
-# Which Origin Countries Drive the Effect of Immigration on Employment? Evidence from Australia
+# Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 
 Heera Lee, Jun Sung Kim, and Liang Choon Wang
 
-**Working paper:** https://heeralee-econ.github.io/WorkingPaper/Immigration.pdf
+Replication code for: 
+
+> **[[this paper]](https://heeralee-econ.github.io/WorkingPaper/Immigration.pdf)** 
 
 ---
 
@@ -92,16 +94,6 @@ to your local project directory.
 
 - **Stata 18**
 
-Required packages:
-
-| Package | Installation | Purpose |
-|---------|-------------|---------|
-| `ivreg2` | `ssc install ivreg2` | IV estimation with robust/cluster SEs |
-| `ranktest` | `ssc install ranktest` | Kleibergen-Paap rank test (dependency of ivreg2) |
-| `esttab` / `estout` | `ssc install estout` | Table export |
-| `bartik_weight` | see below | Rotemberg weight decomposition (GPSS 2020) |
-| `ch_weak` | see below | Weak-IV robust confidence intervals (GPSS 2020) |
-
 `bartik_weight` and `ch_weak` are not on SSC. Install from the GPSS 2020 replication
 package (Goldsmith-Pinkham, Sorkin, and Swift 2020,
 [github.com/paulgp/bartik-weight](https://github.com/paulgp/bartik-weight)):
@@ -135,5 +127,4 @@ Replication code: [github.com/paulgp/bartik-weight](https://github.com/paulgp/ba
 ---
 
 ## Contact
-
 heera1908[at]g.skku.edu
