@@ -2,8 +2,6 @@
 !Dofile/
 !README.md
 !.gitignore
-!.claude/
-.claude/settings.local.json
 
 # Stata temporary files
 *.log
