@@ -1,10 +1,8 @@
 # Which Origins Drive Estimates of Immigration's Employment Effects? Evidence from Australia
 
-Heera Lee, Jun Sung Kim, and Liang Choon Wang
+by Heera Lee, Jun Sung Kim, and Liang Choon Wang
 
-Replication code for: 
-
-> **[[this paper]](https://heeralee-econ.github.io/WorkingPaper/Immigration.pdf)** 
+> Replication code for **[[this paper]](https://heeralee-econ.github.io/WorkingPaper/Immigration.pdf)** 
 
 ---
 
