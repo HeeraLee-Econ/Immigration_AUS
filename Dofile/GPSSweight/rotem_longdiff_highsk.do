@@ -236,6 +236,19 @@ twoway (scatter Beta_pos Beta_neg F if F>=5 [aweight=abs_alpha], ///
 
 graph export "$figure/fig_rotemberg_bubble_`tag'_F.pdf", replace
 graph export "$figure/fig_rotemberg_bubble_`tag'_F.png", replace
+
+set scheme s2color
+twoway (scatter Beta_pos Beta_neg F [aweight=abs_alpha], ///
+            msymbol(Oh Dh) mcolor(navy maroon)), ///
+    yline(`=b_overall', lpattern(dash) lcolor(black)) ///
+    legend(label(1 "Positive Weights") label(2 "Negative Weights") ///
+           pos(5) ring(0) size(small) region(fcolor(none) lcolor(black))) ///
+    xtitle("First stage F-statistic") ytitle("{&beta}{subscript:k} estimate") ///
+    graphregion(color(white)) plotregion(color(white)) xlabel(, nogrid) ylabel(, nogrid)
+
+graph export "$figure/fig_rotemberg_bubble_`tag'_nocut.pdf", replace
+graph export "$figure/fig_rotemberg_bubble_`tag'_nocut.png", replace
+
 **********************************************************************
 * 7-2. Panel A: Positive/negative weight summary (share = absolute-value share)
 **********************************************************************
